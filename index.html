@@ -1,218 +1,178 @@
+<!--
+Underscore Converter Webpage
+
+How to publish on GitHub Pages (quick steps):
+1. Create a new GitHub repository (e.g. `underscore-converter`).
+2. Add a file named `index.html` with the content of this file (paste below) at the repository root.
+3. Commit and push to the `main` branch.
+4. In the repository on GitHub: Settings -> Pages -> Source: select `main` branch and `/ (root)` folder -> Save.
+5. Wait a minute and open `https://<your-username>.github.io/<repo-name>/` (or the URL shown in Settings).
+
+This single-file page contains a small UI for converting input text to underscores with three modes:
+ - Replace spaces only
+ - Replace non-alphanumeric characters
+ - Replace every character (keeps same length)
+Also includes: collapse multiple underscores toggle, copy and download buttons, and real-time preview.
+
+You can edit the script to change the allowed characters or to output URL-safe slugs instead.
+-->
+
 <!doctype html>
 <html lang="en">
-
 <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Underscore Converter</title>
-    <style>
-        :root {
-            --bg: #fff;
-            --card: #f7f7f7;
-            --muted: #6b7280;
-            --accent: #2563eb;
-        }
-
-        body {
-            font-family: Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
-            background: #fff;
-            color: #222;
-            margin: 0;
-            padding: 32px;
-        }
-
-        .wrap {
-            max-width: 900px;
-            margin: 0 auto
-        }
-
-        h1 {
-            font-size: 24px;
-            margin: 0 0 8px
-        }
-
-        p.lead {
-            color: var(--muted);
-            margin: 0 0 18px
-        }
-
-        .card {
-            background: var(--card);
-            padding: 20px;
-            border-radius: 12px;
-            box-shadow: 0 6px 24px rgba(0, 0, 0, 0.06);
-        }
-
-        label {
-            color: var(--muted);
-        }
-
-        textarea,
-        input[type=text] {
-            border: 1px solid #e5e7eb;
-            background: #fff;
-            color: #222;
-        }
-
-        button {
-            background: var(--accent);
-            color: #fff;
-        }
-
-        .muted,
-        .footer,
-        .small {
-            color: var(--muted);
-        }
-
-        .output {
-            background: #f3f4f6;
-            color: #222;
-        }
-
-        .pill {
-            background: #e5e7eb;
-            color: #222;
-        }
-    </style>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Underscore Converter</title>
+  <style>
+    :root{--bg:#0f1724;--card:#0b1220;--muted:#9aa4b2;--accent:#7dd3fc}
+    body{font-family:Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial; background:linear-gradient(180deg,#071123 0%, #071a2a 100%); color:#e6eef6; margin:0; padding:32px;}
+    .wrap{max-width:900px;margin:0 auto}
+    h1{font-size:24px;margin:0 0 8px}
+    p.lead{color:var(--muted);margin:0 0 18px}
+    .card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); padding:20px; border-radius:12px; box-shadow:0 6px 24px rgba(2,6,23,0.6);}
+    label{display:block;margin:12px 0 6px;color:var(--muted);font-size:13px}
+    textarea, input[type=text]{width:100%;padding:12px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:inherit;font-size:15px}
+    .row{display:flex;gap:12px;align-items:center}
+    .controls{display:flex;gap:12px;margin-top:12px;flex-wrap:wrap}
+    button{cursor:pointer;padding:10px 12px;border-radius:8px;border:0;background:var(--accent);color:#012; font-weight:600}
+    .muted{color:var(--muted);font-size:13px}
+    .output{font-family:monospace;background:rgba(255,255,255,0.02);padding:12px;border-radius:8px;min-height:54px;white-space:pre-wrap;word-break:break-all}
+    .mode{display:flex;gap:12px;align-items:center}
+    .footer{margin-top:14px;color:var(--muted);font-size:13px}
+    .pill{background:rgba(255,255,255,0.02);padding:6px 10px;border-radius:999px;font-size:12px}
+    .small{font-size:12px;color:var(--muted)}
+  </style>
 </head>
-
 <body>
-    <div class="wrap">
-        <h1>Underscore Converter</h1>
-        <p class="lead">Convert text by replacing spaces or characters with underscores. Paste or type text below —
-            results update instantly.</p>
+  <div class="wrap">
+    <h1>Underscore Converter</h1>
+    <p class="lead">Convert text by replacing spaces or characters with underscores. Paste or type text below — results update instantly.</p>
 
-        <div class="card">
-            <label for="input">Input text</label>
-            <textarea id="input" rows="6"
-                placeholder="Type or paste text here...">Hello, world! This — is / a test.</textarea>
+    <div class="card">
+      <label for="input">Input text</label>
+      <textarea id="input" rows="6" placeholder="Type or paste text here...">Hello, world! This — is / a test.</textarea>
 
-            <div class="controls">
-                <div class="mode">
-                    <input type="radio" id="mode-spaces" name="mode" value="spaces" checked>
-                    <label for="mode-spaces" class="small">Replace spaces only</label>
-                </div>
-                <div class="mode">
-                    <input type="radio" id="mode-nonalnum" name="mode" value="nonalnum">
-                    <label for="mode-nonalnum" class="small">Replace non-alphanumeric</label>
-                </div>
-                <div class="mode">
-                    <input type="radio" id="mode-every" name="mode" value="every">
-                    <label for="mode-every" class="small">Replace every character</label>
-                </div>
-
-                <label style="display:flex;align-items:center;gap:8px;margin-left:8px;">
-                    <input type="checkbox" id="collapse" />
-                    <span class="small">Collapse consecutive underscores</span>
-                </label>
-
-                <label style="display:flex;align-items:center;gap:8px;margin-left:8px;">
-                    <input type="checkbox" id="trim" checked />
-                    <span class="small">Trim leading/trailing underscores</span>
-                </label>
-            </div>
-
-            <label for="output">Output</label>
-            <div id="output" class="output" aria-live="polite"></div>
-
-            <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
-                <button id="copyBtn" title="Copy to clipboard">Copy</button>
-                <button id="downloadBtn" title="Download as text file">Download .txt</button>
-                <button id="previewBtn" title="Open preview in new tab">Open preview</button>
-                <div style="flex:1"></div>
-                <div class="pill">Length: <span id="length">0</span></div>
-            </div>
-
-            <p class="footer">Tip: For GitHub Pages, save this file as <code>index.html</code> in your repo root. The
-                script is small and requires no server.
-            </p>
+      <div class="controls">
+        <div class="mode">
+          <input type="radio" id="mode-spaces" name="mode" value="spaces" checked>
+          <label for="mode-spaces" class="small">Replace spaces only</label>
+        </div>
+        <div class="mode">
+          <input type="radio" id="mode-nonalnum" name="mode" value="nonalnum">
+          <label for="mode-nonalnum" class="small">Replace non-alphanumeric</label>
+        </div>
+        <div class="mode">
+          <input type="radio" id="mode-every" name="mode" value="every">
+          <label for="mode-every" class="small">Replace every character</label>
         </div>
 
-        <p class="small" style="margin-top:10px;color:var(--muted)">If you want the converter to only allow certain
-            characters (for filenames or slugs), I can tweak the allowed character set or add transliteration for
-            accented letters.</p>
+        <label style="display:flex;align-items:center;gap:8px;margin-left:8px;">
+          <input type="checkbox" id="collapse" />
+          <span class="small">Collapse consecutive underscores</span>
+        </label>
+
+        <label style="display:flex;align-items:center;gap:8px;margin-left:8px;">
+          <input type="checkbox" id="trim" checked />
+          <span class="small">Trim leading/trailing underscores</span>
+        </label>
+      </div>
+
+      <label for="output">Output</label>
+      <div id="output" class="output" aria-live="polite"></div>
+
+      <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+        <button id="copyBtn" title="Copy to clipboard">Copy</button>
+        <button id="downloadBtn" title="Download as text file">Download .txt</button>
+        <button id="previewBtn" title="Open preview in new tab">Open preview</button>
+        <div style="flex:1"></div>
+        <div class="pill">Length: <span id="length">0</span></div>
+      </div>
+
+      <p class="footer">Tip: For GitHub Pages, save this file as <code>index.html</code> in your repo root. The script is small and requires no server.
+      </p>
     </div>
 
-    <script>
-        const input = document.getElementById('input');
-        const output = document.getElementById('output');
-        const lengthEl = document.getElementById('length');
-        const copyBtn = document.getElementById('copyBtn');
-        const downloadBtn = document.getElementById('downloadBtn');
-        const previewBtn = document.getElementById('previewBtn');
+    <p class="small" style="margin-top:10px;color:var(--muted)">If you want the converter to only allow certain characters (for filenames or slugs), I can tweak the allowed character set or add transliteration for accented letters.</p>
+  </div>
 
-        function getMode() { return document.querySelector('input[name="mode"]:checked').value }
-        function collapseUnderscores(s) { return s.replace(/_+/g, '_') }
-        function trimUnderscores(s) { return s.replace(/^_+|_+$/g, '') }
+  <script>
+    const input = document.getElementById('input');
+    const output = document.getElementById('output');
+    const lengthEl = document.getElementById('length');
+    const copyBtn = document.getElementById('copyBtn');
+    const downloadBtn = document.getElementById('downloadBtn');
+    const previewBtn = document.getElementById('previewBtn');
 
-        function transform(text) {
-            const mode = getMode();
-            if (mode === 'spaces') {
-                // replace whitespace (spaces/tabs/newlines) with underscore
-                text = text.replace(/\s/g, '_');
-            } else if (mode === 'nonalnum') {
-                // keep letters and numbers (ASCII) and replace rest with underscore
-                // Note: this is conservative — it treats accented letters as non-alnum. See notes above.
-                text = text.replace(/[^A-Za-z0-9]/g, '_');
-            } else if (mode === 'every') {
-                // replace every visible character (non-newline) with underscore, preserve newlines as newlines
-                text = text.split('\n').map(line => '_'.repeat(line.length)).join('\n');
-            }
-            if (document.getElementById('collapse').checked) {
-                text = collapseUnderscores(text);
-            }
-            if (document.getElementById('trim').checked) {
-                text = trimUnderscores(text);
-            }
-            return text;
-        }
+    function getMode(){ return document.querySelector('input[name="mode"]:checked').value }
+    function collapseUnderscores(s){ return s.replace(/_+/g, '_') }
+    function trimUnderscores(s){ return s.replace(/^_+|_+$/g, '') }
 
-        function update() {
-            const val = input.value || '';
-            const out = transform(val);
-            output.textContent = out || '\u00A0'; // keep block height when empty
-            lengthEl.textContent = (out ? out.length : 0);
-        }
+    function transform(text){
+      const mode = getMode();
+      if(mode === 'spaces'){
+        // replace whitespace (spaces/tabs/newlines) with underscore
+        text = text.replace(/\s/g, '_');
+      } else if(mode === 'nonalnum'){
+        // keep letters and numbers (ASCII) and replace rest with underscore
+        // Note: this is conservative — it treats accented letters as non-alnum. See notes above.
+        text = text.replace(/[^A-Za-z0-9]/g, '_');
+      } else if(mode === 'every'){
+        // replace every visible character (non-newline) with underscore, preserve newlines as newlines
+        text = text.split('\n').map(line => '_'.repeat(line.length)).join('\n');
+      }
+      if(document.getElementById('collapse').checked){
+        text = collapseUnderscores(text);
+      }
+      if(document.getElementById('trim').checked){
+        text = trimUnderscores(text);
+      }
+      return text;
+    }
 
-        // events
-        input.addEventListener('input', update);
-        document.querySelectorAll('input[name="mode"]').forEach(r => r.addEventListener('change', update));
-        document.getElementById('collapse').addEventListener('change', update);
-        document.getElementById('trim').addEventListener('change', update);
+    function update(){
+      const val = input.value || '';
+      const out = transform(val);
+      output.textContent = out || '\u00A0'; // keep block height when empty
+      lengthEl.textContent = (out ? out.length : 0);
+    }
 
-        copyBtn.addEventListener('click', async () => {
-            try {
-                const text = output.textContent || '';
-                await navigator.clipboard.writeText(text);
-                copyBtn.textContent = 'Copied';
-                setTimeout(() => copyBtn.textContent = 'Copy', 1200);
-            } catch (e) {
-                alert('Copy failed: ' + e);
-            }
-        });
+    // events
+    input.addEventListener('input', update);
+    document.querySelectorAll('input[name="mode"]').forEach(r => r.addEventListener('change', update));
+    document.getElementById('collapse').addEventListener('change', update);
+    document.getElementById('trim').addEventListener('change', update);
 
-        downloadBtn.addEventListener('click', () => {
-            const text = output.textContent || '';
-            const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url; a.download = 'converted.txt';
-            document.body.appendChild(a); a.click(); a.remove();
-            URL.revokeObjectURL(url);
-        });
+    copyBtn.addEventListener('click', async () => {
+      try{
+        const text = output.textContent || '';
+        await navigator.clipboard.writeText(text);
+        copyBtn.textContent = 'Copied';
+        setTimeout(()=>copyBtn.textContent='Copy',1200);
+      }catch(e){
+        alert('Copy failed: ' + e);
+      }
+    });
 
-        previewBtn.addEventListener('click', () => {
-            const text = output.textContent || '';
-            const w = window.open('', '_blank');
-            w.document.write('<!doctype html><meta charset="utf-8"><title>Preview</title><pre style="white-space:pre-wrap;font-family:monospace;padding:20px">' +
-                text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</pre>');
-            w.document.close();
-        });
+    downloadBtn.addEventListener('click', () =>{
+      const text = output.textContent || '';
+      const blob = new Blob([text], {type:'text/plain;charset=utf-8'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'converted.txt';
+      document.body.appendChild(a); a.click(); a.remove();
+      URL.revokeObjectURL(url);
+    });
 
-        // initial update
-        update();
-    </script>
+    previewBtn.addEventListener('click', ()=>{
+      const text = output.textContent || '';
+      const w = window.open('', '_blank');
+      w.document.write('<!doctype html><meta charset="utf-8"><title>Preview</title><pre style="white-space:pre-wrap;font-family:monospace;padding:20px">'+
+        text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')+'</pre>');
+      w.document.close();
+    });
+
+    // initial update
+    update();
+  </script>
 </body>
-
 </html>
