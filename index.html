@@ -9,9 +9,9 @@ How to publish on GitHub Pages (quick steps):
 5. Wait a minute and open `https://<your-username>.github.io/<repo-name>/` (or the URL shown in Settings).
 
 This single-file page contains a small UI for converting input text to underscores with three modes:
- - Replace spaces only
- - Replace non-alphanumeric characters
- - Replace every character (keeps same length)
+ - Replace whitespace
+ - Replace everything except ASCII letters and digits
+ - Replace every character while preserving line breaks
 Also includes: collapse multiple underscores toggle, copy and download buttons, and real-time preview.
 
 You can edit the script to change the allowed characters or to output URL-safe slugs instead.
@@ -55,11 +55,11 @@ You can edit the script to change the allowed characters or to output URL-safe s
       <div class="controls">
         <div class="mode">
           <input type="radio" id="mode-spaces" name="mode" value="spaces" checked>
-          <label for="mode-spaces" class="small">Replace spaces only</label>
+          <label for="mode-spaces" class="small">Replace whitespace</label>
         </div>
         <div class="mode">
           <input type="radio" id="mode-nonalnum" name="mode" value="nonalnum">
-          <label for="mode-nonalnum" class="small">Replace non-alphanumeric</label>
+          <label for="mode-nonalnum" class="small">Replace everything except ASCII letters and digits</label>
         </div>
         <div class="mode">
           <input type="radio" id="mode-every" name="mode" value="every">
@@ -72,7 +72,7 @@ You can edit the script to change the allowed characters or to output URL-safe s
         </label>
 
         <label style="display:flex;align-items:center;gap:8px;margin-left:8px;">
-          <input type="checkbox" id="trim" checked />
+          <input type="checkbox" id="trim" />
           <span class="small">Trim leading/trailing underscores</span>
         </label>
       </div>
@@ -87,6 +87,7 @@ You can edit the script to change the allowed characters or to output URL-safe s
         <div style="flex:1"></div>
         <div class="pill">Length: <span id="length">0</span></div>
       </div>
+      <div id="previewStatus" class="small" role="status"></div>
 
       <p class="footer">Tip: For GitHub Pages, save this file as <code>index.html</code> in your repo root. The script is small and requires no server.
       </p>
@@ -102,6 +103,8 @@ You can edit the script to change the allowed characters or to output URL-safe s
     const copyBtn = document.getElementById('copyBtn');
     const downloadBtn = document.getElementById('downloadBtn');
     const previewBtn = document.getElementById('previewBtn');
+    const previewStatus = document.getElementById('previewStatus');
+    let convertedText = '';
 
     function getMode(){ return document.querySelector('input[name="mode"]:checked').value }
     function collapseUnderscores(s){ return s.replace(/_+/g, '_') }
@@ -130,10 +133,9 @@ You can edit the script to change the allowed characters or to output URL-safe s
     }
 
     function update(){
-      const val = input.value || '';
-      const out = transform(val);
-      output.textContent = out || '\u00A0'; // keep block height when empty
-      lengthEl.textContent = (out ? out.length : 0);
+      convertedText = transform(input.value);
+      output.textContent = convertedText;
+      lengthEl.textContent = convertedText.length;
     }
 
     // events
@@ -144,8 +146,7 @@ You can edit the script to change the allowed characters or to output URL-safe s
 
     copyBtn.addEventListener('click', async () => {
       try{
-        const text = output.textContent || '';
-        await navigator.clipboard.writeText(text);
+        await navigator.clipboard.writeText(convertedText);
         copyBtn.textContent = 'Copied';
         setTimeout(()=>copyBtn.textContent='Copy',1200);
       }catch(e){
@@ -154,8 +155,7 @@ You can edit the script to change the allowed characters or to output URL-safe s
     });
 
     downloadBtn.addEventListener('click', () =>{
-      const text = output.textContent || '';
-      const blob = new Blob([text], {type:'text/plain;charset=utf-8'});
+      const blob = new Blob([convertedText], {type:'text/plain;charset=utf-8'});
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url; a.download = 'converted.txt';
@@ -164,10 +164,14 @@ You can edit the script to change the allowed characters or to output URL-safe s
     });
 
     previewBtn.addEventListener('click', ()=>{
-      const text = output.textContent || '';
       const w = window.open('', '_blank');
+      if (!w) {
+        previewStatus.textContent = 'Preview could not open. Allow pop-ups and try again.';
+        return;
+      }
+      previewStatus.textContent = '';
       w.document.write('<!doctype html><meta charset="utf-8"><title>Preview</title><pre style="white-space:pre-wrap;font-family:monospace;padding:20px">'+
-        text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')+'</pre>');
+        convertedText.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')+'</pre>');
       w.document.close();
     });
 
